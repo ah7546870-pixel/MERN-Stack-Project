@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Page</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #eef2f6;
+      margin: 0;
+      padding: 40px 16px;
+      color: #111827;
+    }
+    .card {
+      background: #ffffff;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 28px 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+    .badge {
+      display: inline-block;
+      background: #ede9fe;
+      color: #6d28d9;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 4px 0;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .subtitle {
+      margin: 0;
+      color: #6b7280;
+      font-size: 14px;
+    }
+    .logout-btn {
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .logout-btn:hover {
+      background: #b91c1c;
+    }
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 28px;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .info-box strong {
+      color: #111827;
+    }
+    h2 {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    thead tr {
+      background: #f8fafc;
+      text-align: left;
+    }
+    th {
+      padding: 12px 14px;
+      font-weight: 600;
+      color: #111827;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    td {
+      padding: 12px 14px;
+      color: #4b5563;
+      border-bottom: 1px solid #f1f5f9;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div>
+        <span class="badge">Admin</span>
+        <h1>Admin Page</h1>
+        <p class="subtitle" id="welcome">Welcome, admin</p>
+      </div>
+      <button class="logout-btn" id="logoutBtn">Logout</button>
+    </div>
+
+    <div class="info-box">
+      <div><strong>Name:</strong> <span id="adminName">-</span></div>
+      <div><strong>Email:</strong> <span id="adminEmail">-</span></div>
+      <div><strong>Role:</strong> <span id="adminRole">-</span></div>
+    </div>
+
+    <h2 id="usersHeading">Registered Users (0)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+        </tr>
+      </thead>
+      <tbody id="userTableBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("token");
+    if (!token) window.location.href = "/index.html";
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.clear();
+      window.location.href = "/index.html";
+    });
+
+    async function loadAdmin() {
+      const res = await fetch("/api/users/admin", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (!res.ok) {
+        window.location.href = "/index.html";
+        return;
+      }
+
+      const data = await res.json();
+      document.getElementById("welcome").textContent = data.message || "Welcome, admin";
+      document.getElementById("adminName").textContent = data.user.name;
+      document.getElementById("adminEmail").textContent = data.user.email;
+      document.getElementById("adminRole").textContent = data.user.role;
+
+      const usersRes = await fetch("/api/users", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (usersRes.ok) {
+        const usersData = await usersRes.json();
+        const users = usersData.users || [];
+        document.getElementById("usersHeading").textContent = `Registered Users (${users.length})`;
+        document.getElementById("userTableBody").innerHTML = users
+          .map(u => `<tr><td>${u.name}</td><td>${u.email}</td><td>${u.role}</td></tr>`)
+          .join("");
+      }
+    }
+
+    loadAdmin();
+  </script>
+</body>
+</html>
